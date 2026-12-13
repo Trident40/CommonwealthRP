@@ -2,9 +2,9 @@
 
 ![FalloutMP](https://img.shields.io/badge/FalloutMP-@falloutmp%2Ftypes%200.5.2-green?style=flat-square)
 ![Database](https://img.shields.io/badge/Database-MySQL%208%20%7C%20MariaDB%2010.5%2B-blue?style=flat-square)
-![Built For](https://img.shields.io/badge/Built%20For-Derivative%20Gaming-orange?style=flat-square)
+![Built For](https://img.shields.io/badge/Built%20by-Derivative%20Gaming-orange?style=flat-square)
 
-A full-featured roleplay gamemode framework for **Fallout Multiplayer (`fallout.mp`)**, built for **Derivative Gaming** and designed for 150–200 player servers.
+A full-featured roleplay gamemode framework for **Fallout Multiplayer (`fallout.mp`)**, built by **Derivative Gaming** and designed for 150–200 player servers.
 
 > **Version Pin:** This release compiles against `@falloutmp/types` **0.5.2**. Pin your FalloutMP server to that release. The resource folder name **must** remain `commonwealth-rp`.
 
