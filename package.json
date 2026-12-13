@@ -1,0 +1,47 @@
+{
+  "name": "commonwealth-rp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Commonwealth Frontier RP: a Derivative Gaming roleplay gamemode for Fallout Multiplayer",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc -b tsconfig.json && node scripts/bundle-client.cjs",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build:client": "tsc -p tsconfig.client.json && node scripts/bundle-client.cjs",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.client.json --noEmit",
+    "clean": "tsc -b tsconfig.json --clean",
+    "watch": "tsc -b tsconfig.json --watch",
+    "import-json": "node dist/server/server/tools/import-json.js",
+    "bundle:client": "node scripts/bundle-client.cjs"
+  },
+  "devDependencies": {
+    "@falloutmp/types": "0.5.2",
+    "typescript": "~5.9.3"
+  },
+  "mafiahub": {
+    "serverScripts": [
+      "dist/server/server/index.js"
+    ],
+    "clientScripts": [
+      "dist/client/bundle.js"
+    ],
+    "files": [
+      "ui/index.html",
+      "ui/style.css",
+      "ui/fo4.css",
+      "ui/hud.css",
+      "ui/app.js",
+      "ui/fonts/LICENSE-RobotoCondensed.txt",
+      "ui/fonts/LICENSE-ShareTechMono.txt",
+      "ui/fonts/roboto-condensed-latin-400-normal.woff2",
+      "ui/fonts/roboto-condensed-latin-500-normal.woff2",
+      "ui/fonts/roboto-condensed-latin-700-normal.woff2",
+      "ui/fonts/share-tech-mono-latin-400-normal.woff2"
+    ],
+    "priority": 10,
+    "errorBehavior": "restart"
+  },
+  "dependencies": {
+    "mysql2": "^3.26.5"
+  }
+}

@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commonwealth Frontier RP Terminal</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fo4.css">
+  <link rel="stylesheet" href="hud.css">
+</head>
+<body class="theme-green">
+  <!-- ============================================================ -->
+  <!-- Passive overlay: visible while the view is shown, never takes -->
+  <!-- input unless the terminal below is open.                       -->
+  <!-- ============================================================ -->
+  <div id="vignette" class="vignette" hidden></div>
+
+  <section id="bleedout" class="bleedout crt-text" hidden aria-live="assertive">
+    <div class="bo-scan"></div>
+    <div class="bo-center">
+      <div class="bo-ekg" aria-hidden="true"><svg viewBox="0 0 300 40" preserveAspectRatio="none"><path id="bo-ekg-path" d="M0 20 H110 L120 6 L130 34 L140 20 H300" /></svg></div>
+      <div class="bleedout-title" id="bleedout-title">CRITICAL CONDITION</div>
+      <div class="bleedout-clock" id="bleedout-clock">2:00</div>
+      <div class="bleedout-bar"><div class="bleedout-fill" id="bleedout-fill"></div></div>
+      <div class="bleedout-hint" id="bleedout-hint">Hold on. Someone with a Stimpak can get you up.</div>
+      <div class="bo-row">
+        <div class="bo-cell"><span class="bo-k">MEDICS NEARBY</span><b id="bo-medics">0</b></div>
+        <div class="bo-cell"><span class="bo-k">NEAREST CLINIC</span><b id="bo-clinic">-</b></div>
+        <div class="bo-cell"><span class="bo-k">TREATMENT</span><b id="bo-fee">-</b></div>
+      </div>
+      <div class="bo-giveup" id="bo-giveup">
+        <div class="bo-giveup-bar"><i id="bo-giveup-fill"></i></div>
+        <span id="bo-giveup-text">GIVE UP IN 0:30</span>
+      </div>
+      <div class="bleedout-attacker" id="bleedout-attacker"></div>
+    </div>
+  </section>
+
+  <!-- Staff warning lock screen (server/reports.ts): holds the screen until ACCEPT -->
+  <section id="warnlock" class="warnlock" hidden role="alertdialog" aria-modal="true" aria-labelledby="wl-title">
+    <div class="wl-box crt-text">
+      <div class="wl-stripe"></div>
+      <div class="wl-head"><span class="wl-icon">&#9888;</span><span id="wl-title">OFFICIAL STAFF WARNING</span></div>
+      <div class="wl-count" id="wl-count">WARNING 1 ON YOUR ACCOUNT</div>
+      <div class="wl-reason" id="wl-reason"></div>
+      <div class="wl-meta"><span>ISSUED BY <b id="wl-by"></b></span><span id="wl-at"></span></div>
+      <p class="wl-note">Read this carefully. Warnings stay on your account, and staff see every one of them. Repeated warnings lead to kicks and bans. If you think it's wrong, use <b>/report</b> after accepting.</p>
+      <button type="button" class="btn wl-accept" id="wl-accept" disabled>READ IT FIRST (5)</button>
+      <div class="wl-stripe"></div>
+    </div>
+  </section>
+
+  <ul id="feed" class="feed" aria-live="polite"></ul>
+
+  <!-- Third eye (client/eye.ts): hold ALT, aim, click -->
+  <div id="eye" class="eye" hidden aria-hidden="true">
+    <svg class="eye-glyph" viewBox="0 0 64 40" width="64" height="40">
+      <path class="eye-lid" d="M2 20 Q32 -6 62 20 Q32 46 2 20 Z"/>
+      <circle class="eye-iris" cx="32" cy="20" r="9"/>
+      <circle class="eye-pupil" cx="32" cy="20" r="3.5"/>
+      <path class="eye-tick" d="M32 0 V5 M32 35 V40 M0 20 H4 M60 20 H64"/>
+    </svg>
+    <div class="eye-label"><span id="eye-what" class="eye-what"></span><span id="eye-name"></span></div>
+    <div class="eye-hint" id="eye-hint">CLICK OR E</div>
+  </div>
+  <section id="eye-menu" class="eye-menu" hidden role="menu" aria-labelledby="eye-title">
+    <div class="em-box crt-text">
+      <div class="em-head"><span class="em-mark">&#9673;</span><span id="eye-title"></span></div>
+      <div class="em-sub" id="eye-sub"></div>
+      <ol class="em-list" id="eye-list"></ol>
+      <div class="em-input" id="eye-input" hidden>
+        <input type="number" id="eye-amount" min="1" placeholder="Caps">
+        <input type="text" id="eye-reason" maxlength="200" placeholder="Reason">
+        <button type="button" class="btn" id="eye-go">OK</button>
+      </div>
+      <div class="em-foot">1-9 or click &middot; ESC / let go of ALT to close</div>
+    </div>
+  </section>
+  <div id="progress-stack" class="progress-stack"></div>
+
+  <!-- Custom chat (client/ui.ts hides the game's own chat and forwards every line here) -->
+  <section id="chatbox" class="chatbox" hidden aria-label="Chat">
+    <div class="chat-tabs" id="chat-tabs"></div>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+    <div class="chat-suggest" id="chat-suggest" hidden></div>
+    <div class="chat-input-row" id="chat-input-row" hidden>
+      <span class="chat-channel" id="chat-channel">SAY</span>
+      <input id="chat-input" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="Talk, or /command. Tab completes, Esc closes." />
+    </div>
+  </section>
+
+  <!-- Custom HUD (client/hud.ts feeds it; the game's own meters are hidden) -->
+  <section id="hud" class="hud" hidden aria-hidden="true">
+    <div class="hud-danger" id="hud-danger"></div>
+    <div class="billboard-layer" id="billboard-layer" aria-hidden="true"></div>
+    <svg class="guide-layer" id="guide-layer" aria-hidden="true"></svg>
+    <div class="placer-layer" id="placer-layer" aria-hidden="true"><img id="placer-pic" class="bb-img placer-pic" alt="" hidden /><svg id="placer-svg" class="guide-layer"></svg></div>
+    <div class="placer-panel" id="placer-panel" hidden></div>
+    <div class="overhead-layer" id="overhead-layer" aria-hidden="true"></div>
+    <div class="guide-readout" id="guide-readout" hidden><span class="guide-label" id="guide-label"></span><b class="guide-dist" id="guide-dist"></b></div>
+
+    <div class="hud-compass" id="hud-compass">
+      <div class="hud-compass-window"><div class="hud-compass-strip" id="hud-compass-strip"></div></div>
+      <div class="hud-compass-needle"></div>
+      <div class="hud-compass-meta">
+        <span class="hud-bearing" id="hud-bearing">000</span>
+        <span class="hud-sep"></span>
+        <span class="hud-clock" id="hud-clock">--:--</span>
+        <span class="hud-zone" id="hud-zone"></span>
+      </div>
+    </div>
+
+    <div class="hud-left">
+      <div class="hud-chips" id="hud-chips"></div>
+      <div class="hud-level" id="hud-level" hidden>
+        <span class="hud-lv-tag">LV</span><b class="hud-lv-num" id="hud-lv">1</b>
+        <div class="hud-xp"><i id="hud-xp-fill"></i></div>
+        <span class="hud-xp-text" id="hud-xp-text"></span>
+      </div>
+      <div class="hud-needs" id="hud-needs" hidden>
+        <div class="hud-need" id="hud-need-hunger" title="Hunger"><span class="hud-need-ico">FOOD</span><div class="hud-need-bar"><i></i></div></div>
+        <div class="hud-need" id="hud-need-thirst" title="Thirst"><span class="hud-need-ico">H2O</span><div class="hud-need-bar"><i></i></div></div>
+        <div class="hud-need" id="hud-need-energy" title="Energy"><span class="hud-need-ico">NRG</span><div class="hud-need-bar"><i></i></div></div>
+      </div>
+      <div class="hud-ailments" id="hud-ailments"></div>
+      <div class="hud-plate hud-vitals" id="hud-hp">
+        <div class="hud-plate-head">
+          <div class="hud-hp-big"><b id="hud-hp-num">0</b><small id="hud-hp-max">/ 0</small></div>
+          <div class="hud-hp-tags">
+            <span class="hud-tag" id="hud-armor" title="Damage resistance">DR 0</span>
+            <span class="hud-tag rad" id="hud-rad-tag" hidden>RAD</span>
+          </div>
+        </div>
+        <div class="hud-bar hp"><div class="hud-ghost" id="hud-hp-ghost"></div><div class="hud-fill" id="hud-hp-fill"></div><div class="hud-rads" id="hud-rads"></div><div class="hud-ticks"></div></div>
+        <div class="hud-ap" id="hud-ap">
+          <span class="hud-ap-label">AP</span>
+          <div class="hud-bar ap"><div class="hud-fill" id="hud-ap-fill"></div><div class="hud-ticks"></div></div>
+          <b class="hud-ap-num" id="hud-ap-text">0</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right" id="hud-weapon">
+      <div class="hud-plate hud-gun">
+        <div class="hud-weapon-name" id="hud-weapon-name"></div>
+        <div class="hud-ammo"><span class="hud-clip" id="hud-clip"></span><span class="hud-reserve" id="hud-reserve"></span></div>
+        <div class="hud-mag" id="hud-mag"></div>
+        <div class="hud-gun-foot"><span class="hud-ammo-name" id="hud-ammo-name"></span><span class="hud-reload" id="hud-reload">RELOAD [R]</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="voicehud" class="voicehud" hidden aria-live="polite">
+    <div class="vh-row">
+      <svg class="vh-mic" id="vh-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7"/></svg>
+      <span class="vh-tier" id="vh-tier">NORMAL</span>
+      <span class="vh-meter" id="vh-meter"><i></i><i></i><i></i></span>
+      <span class="vh-key" id="vh-key">N</span>
+    </div>
+    <ul id="vh-talkers" class="vh-talkers"></ul>
+  </section>
+  <div id="toasts" class="toasts nx-stack" aria-live="polite"></div>
+  <div id="levelup" class="levelup" hidden aria-live="assertive">
+    <div class="lu-rays"></div>
+    <div class="lu-kicker">LEVEL UP</div>
+    <div class="lu-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="lu-arc" cx="60" cy="60" r="54"/></svg><b id="lu-level">2</b></div>
+    <div class="lu-title">WASTELAND LEVEL <span id="lu-level2">2</span></div>
+    <div class="lu-points" id="lu-points">+1 LEVEL POINT</div>
+    <ul class="lu-unlocks" id="lu-unlocks"></ul>
+  </div>
+
+  <section id="idcard" class="idcard crt-panel" hidden>
+    <header>COMMONWEALTH IDENTIFICATION</header>
+    <div class="idcard-photo" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="12"/><path d="M10 60c2-14 12-20 22-20s20 6 22 20"/></svg>
+    </div>
+    <dl>
+      <dt>NAME</dt><dd id="idcard-name"></dd>
+      <dt>AFFILIATION</dt><dd id="idcard-faction"></dd>
+      <dt>RANK</dt><dd id="idcard-rank"></dd>
+      <dt>REG. NO.</dt><dd id="idcard-reg"></dd>
+    </dl>
+  </section>
+
+  <section id="alert" class="alert-banner" hidden>
+    <span class="alert-blink">&#9888;</span> <span id="alert-text"></span>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- Character screen: select, create, appearance. Full screen and  -->
+  <!-- not closable: the server holds the player out of the world      -->
+  <!-- until a character is chosen.                                    -->
+  <!-- ============================================================ -->
+  <main id="charscreen" class="charscreen crt-panel" hidden>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="flicker" aria-hidden="true"></div>
+
+    <header class="terminal-head">
+      <div class="brand">
+        <span class="brand-mark">VAULT-TEC PERSONNEL REGISTRY</span>
+        <span class="brand-sub">COMMONWEALTH FRONTIER RP &middot; DERIVATIVE GAMING</span>
+      </div>
+      <div class="head-stats">
+        <span id="cs-account" class="pill">ACCOUNT ------</span>
+        <button type="button" id="cs-theme" class="pill button-pill" title="Switch colour scheme">THEME</button>
+      </div>
+    </header>
+
+    <div id="cs-error" class="cs-error" role="alert" hidden></div>
+
+    <!-- LOGIN / REGISTER -->
+    <section id="cs-auth" class="cs-view cs-center" hidden>
+      <form id="auth-form" class="auth-box crt-panel" autocomplete="off" novalidate>
+        <div class="robco-head" aria-hidden="true">
+          <div>WELCOME TO ROBCO INDUSTRIES (TM) TERMLINK</div>
+          <div class="muted">COMMONWEALTH RESIDENT NETWORK &middot; DERIVATIVE GAMING</div>
+        </div>
+        <h2 id="auth-title">&gt; RESIDENT LOGIN</h2>
+        <p class="muted small" id="auth-intro"></p>
+        <label for="auth-username">USERNAME</label>
+        <input id="auth-username" type="text" maxlength="20" spellcheck="false" autocomplete="off">
+        <div class="auth-fixed" id="auth-username-fixed" hidden></div>
+        <label for="auth-pin">PIN</label>
+        <input id="auth-pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <label for="auth-pin2" id="auth-pin2-label">CONFIRM PIN</label>
+        <input id="auth-pin2" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <div id="auth-status" class="muted small" role="status"></div>
+        <button type="submit" class="btn" id="auth-submit">LOG IN &gt;</button>
+      </form>
+    </section>
+
+    <!-- SELECT -->
+    <section id="cs-select" class="cs-view">
+      <h2>SELECT A RESIDENT FILE</h2>
+      <div id="cs-cards" class="cs-cards"></div>
+      <p class="muted">Each character keeps their own caps, items, faction, bounty and record. Type <kbd>/charselect</kbd> in game to come back here.</p>
+    </section>
+
+    <!-- CREATE -->
+    <section id="cs-create" class="cs-view" hidden>
+      <nav class="cs-steps" id="cs-steps">
+        <button type="button" class="cs-step" data-step="0">1 IDENTITY</button>
+        <button type="button" class="cs-step" data-step="1">2 BACKGROUND</button>
+        <button type="button" class="cs-step" data-step="2">3 OUTFIT</button>
+        <button type="button" class="cs-step" data-step="3">4 S.P.E.C.I.A.L.</button>
+        <button type="button" class="cs-step" data-step="4">5 BACKSTORY</button>
+        <button type="button" class="cs-step" data-step="5">6 REVIEW</button>
+      </nav>
+
+      <form id="cs-form" class="cs-form" autocomplete="off" novalidate>
+        <!-- 1 IDENTITY -->
+        <div class="cs-panel" data-panel="0">
+          <h2>IDENTITY</h2>
+          <div class="cs-grid">
+            <label for="cs-name">FULL NAME</label>
+            <div>
+              <input id="cs-name" type="text" maxlength="32" placeholder="Nora Callahan" spellcheck="false">
+              <div class="muted small" id="cs-name-hint">First and last name. Letters, spaces, ' - . only.</div>
+            </div>
+            <label for="cs-age">AGE</label>
+            <div><input id="cs-age" type="number" min="16" max="90" step="1" value="30"></div>
+            <span class="cs-label">BODY</span>
+            <div class="cs-choice-row" id="cs-sex">
+              <button type="button" class="btn cs-choice" data-sex="male">MASCULINE</button>
+              <button type="button" class="btn cs-choice" data-sex="female">FEMININE</button>
+            </div>
+          </div>
+          <p class="muted">Your face, hair and build are shaped in the game's own look editor after registration.</p>
+        </div>
+
+        <!-- 2 BACKGROUND -->
+        <div class="cs-panel" data-panel="1" hidden>
+          <h2>ORIGIN</h2>
+          <div id="cs-origins" class="cs-options"></div>
+          <h2>STARTING ALLEGIANCE</h2>
+          <div id="cs-factions" class="cs-options"></div>
+          <p class="muted">Diamond City Security, the Minutemen and the Brotherhood recruit in game.</p>
+        </div>
+
+        <!-- 3 OUTFIT -->
+        <div class="cs-panel" data-panel="2" hidden>
+          <h2>STARTING OUTFIT</h2>
+          <div id="cs-outfits" class="cs-options"></div>
+          <p class="muted">Handed to you and worn on your first step into the Commonwealth. Choices depend on your origin and allegiance.</p>
+        </div>
+
+        <!-- 4 SPECIAL -->
+        <div class="cs-panel" data-panel="3" hidden>
+          <h2>S.P.E.C.I.A.L. <span class="accent" id="cs-points">0 POINTS LEFT</span></h2>
+          <div class="cs-special-wrap">
+            <div id="cs-special" class="cs-special"></div>
+            <div class="cs-special-info">
+              <div class="accent" id="cs-stat-name">STRENGTH</div>
+              <p id="cs-stat-blurb" class="muted"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 BACKSTORY -->
+        <div class="cs-panel" data-panel="4" hidden>
+          <h2>BACKSTORY <span class="muted small" id="cs-story-count">0</span></h2>
+          <textarea id="cs-story" rows="10" maxlength="1200" placeholder="Where did they come from? What do they want? What are they running from?"></textarea>
+          <p class="muted">Staff read these. Write a person, not a power fantasy.</p>
+        </div>
+
+        <!-- 6 REVIEW -->
+        <div class="cs-panel" data-panel="5" hidden>
+          <h2>CONFIRM REGISTRATION</h2>
+          <dl class="kv" id="cs-review"></dl>
+          <p class="muted">Your name can only be changed once a day afterwards. SPECIAL grows with perks in game.</p>
+        </div>
+
+        <div class="cs-nav">
+          <button type="button" class="btn ghost" id="cs-back">&lt; BACK</button>
+          <span class="muted" id="cs-step-msg"></span>
+          <button type="button" class="btn" id="cs-next">NEXT &gt;</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- APPEARANCE -->
+    <section id="cs-appearance" class="cs-view cs-center" hidden>
+      <h2>REGISTRATION ACCEPTED</h2>
+      <p class="cs-big" id="cs-app-name"></p>
+      <p id="cs-app-msg" class="muted">Shape your face in the look editor, then enter the Commonwealth.</p>
+      <div class="row-buttons cs-center-row">
+        <button type="button" class="btn" id="cs-open-editor">OPEN LOOK EDITOR</button>
+        <button type="button" class="btn" id="cs-enter">ENTER THE COMMONWEALTH &gt;</button>
+      </div>
+      <p class="muted small">If this screen does not come back after the editor closes, press <kbd>F2</kbd>.</p>
+    </section>
+
+    <!-- ENTERING -->
+    <section id="cs-entering" class="cs-view cs-center" hidden>
+      <p class="cs-big"><span id="cs-enter-msg">ENTERING THE COMMONWEALTH</span><span class="cursor">_</span></p>
+    </section>
+
+    <footer class="terminal-foot">
+      <span id="cs-foot">&gt; AWAITING INPUT_</span>
+      <span class="muted">VAULT-TEC: PREPARING FOR THE FUTURE</span>
+    </footer>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- The terminal                                                  -->
+  <!-- ============================================================ -->
+  <main id="terminal" class="terminal crt-panel" hidden>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="flicker" aria-hidden="true"></div>
+
+    <header class="terminal-head">
+      <div class="brand">
+        <span class="brand-mark">ROBCO INDUSTRIES (TM) TERMLINK</span>
+        <span class="brand-sub">COMMONWEALTH FRONTIER RP &middot; DERIVATIVE GAMING</span>
+      </div>
+      <div class="head-stats">
+        <span id="head-caps">0 CAPS</span>
+        <span id="head-duty" class="pill">OFF DUTY</span>
+        <button type="button" id="theme-toggle" class="pill button-pill" title="Switch colour scheme">THEME</button>
+        <button type="button" id="close" class="pill button-pill" title="Close (Esc)">[ESC] CLOSE</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="character" class="tab">STAT</button>
+      <button type="button" role="tab" data-tab="interact" class="tab">INTERACT</button>
+      <button type="button" role="tab" data-tab="bounties" class="tab">BOUNTIES</button>
+      <button type="button" role="tab" data-tab="caravans" class="tab">CARAVANS</button>
+      <button type="button" role="tab" data-tab="fence" class="tab">FENCE</button>
+      <button type="button" role="tab" data-tab="chems" class="tab">CHEM LAB</button>
+      <button type="button" role="tab" data-tab="career" class="tab">CAREER</button>
+      <button type="button" role="tab" data-tab="vendor" class="tab">TRADE</button>
+      <button type="button" role="tab" data-tab="jobs" class="tab">JOBS</button>
+      <button type="button" role="tab" data-tab="gang" class="tab">GANG</button>
+      <button type="button" role="tab" data-tab="stash" class="tab">STASH</button>
+      <button type="button" role="tab" data-tab="police" class="tab tab-police" hidden>POLICE</button>
+      <button type="button" role="tab" data-tab="barter" class="tab tab-barter" hidden>BARTER</button>
+      <button type="button" role="tab" data-tab="holo" class="tab">HOLO</button>
+      <button type="button" role="tab" data-tab="map" class="tab">MAP</button>
+      <button type="button" role="tab" data-tab="guide" class="tab">GUIDE</button>
+      <button type="button" role="tab" data-tab="admin" class="tab tab-admin" hidden>ADMIN</button>
+    </nav>
+
+    <!-- STAT: character / faction ID -->
+    <section class="page" data-page="character">
+      <div class="columns">
+        <div class="col">
+          <h2>PERSONNEL FILE</h2>
+          <dl class="kv">
+            <dt>NAME</dt><dd id="pf-name">-</dd>
+            <dt>REG. NO.</dt><dd id="pf-reg">-</dd>
+            <dt>SERVER ID</dt><dd id="pf-id">-</dd>
+            <dt>AFFILIATION</dt><dd id="pf-faction">-</dd>
+            <dt>RANK</dt><dd id="pf-rank">-</dd>
+            <dt>STATUS</dt><dd id="pf-status">-</dd>
+            <dt>CAPS</dt><dd id="pf-caps">-</dd>
+            <dt>BOUNTY</dt><dd id="pf-bounty">-</dd>
+            <dt>GANG</dt><dd id="pf-gang">-</dd>
+          </dl>
+          <div class="lvl-card" id="pf-levelcard">
+            <div class="lvl-card-head"><span>WASTELAND LEVEL</span><b id="pf-lv">1</b></div>
+            <div class="lvl-bar"><i id="pf-lv-fill"></i></div>
+            <div class="lvl-card-foot"><span id="pf-lv-xp">0 / 300 XP</span><span id="pf-lv-next"></span></div>
+          </div>
+          <div class="row-buttons">
+            <button type="button" id="duty-toggle" class="btn" hidden>CLOCK ON</button>
+          </div>
+        </div>
+        <div class="col">
+          <h2>RECORD</h2>
+          <dl class="kv" id="pf-stats"></dl>
+          <h2>RADIO</h2>
+          <div id="radio-list" class="radio-list"></div>
+          <p class="muted">Hold <kbd>B</kbd> to transmit. Everyone tuned in hears you as radio voice.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACT: player-to-player wheel -->
+    <section class="page" data-page="interact">
+      <div class="columns">
+        <div class="col narrow">
+          <h2>NEARBY</h2>
+          <ul id="interact-targets" class="list selectable"></ul>
+          <p class="muted" id="interact-empty">Nobody within reach. Walk up to someone and press <kbd>Y</kbd>.</p>
+        </div>
+        <div class="col">
+          <h2>ACTIONS <span id="interact-name" class="accent"></span></h2>
+          <div class="wheel-wrap">
+            <div id="wheel" class="wheel" aria-label="Interaction wheel">
+              <div class="wheel-hub" id="wheel-hub">SELECT<br>TARGET</div>
+            </div>
+          </div>
+          <form id="interact-form" class="inline-form" hidden>
+            <label id="interact-form-label" for="interact-amount">AMOUNT</label>
+            <input id="interact-amount" type="number" min="1" max="100000" step="1" value="10">
+            <input id="interact-reason" type="text" maxlength="80" placeholder="Reason" hidden>
+            <button type="submit" class="btn">CONFIRM</button>
+            <button type="button" class="btn ghost" id="interact-cancel">CANCEL</button>
+          </form>
+          <section id="frisk" class="frisk" hidden>
+            <h3>FRISK: <span id="frisk-name"></span> <span class="muted" id="frisk-caps"></span></h3>
+            <ul id="frisk-items" class="list compact"></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOUNTIES -->
+    <section class="page" data-page="bounties">
+      <h2>COMMONWEALTH MOST WANTED</h2>
+      <table class="table">
+        <thead><tr><th>TARGET</th><th>BOUNTY</th><th>CHARGES</th><th>STATUS</th></tr></thead>
+        <tbody id="bounty-rows"></tbody>
+      </table>
+      <p class="muted" id="bounty-empty">The board is clean. For now.</p>
+      <h2>POST A BOUNTY</h2>
+      <form id="bounty-form" class="inline-form">
+        <label for="bounty-target">TARGET ID</label>
+        <input id="bounty-target" type="number" min="0" step="1" required>
+        <label for="bounty-amount">CAPS</label>
+        <input id="bounty-amount" type="number" min="50" max="50000" step="1" value="100" required>
+        <input id="bounty-reason" type="text" maxlength="80" placeholder="Reason" required>
+        <button type="submit" class="btn">POST</button>
+      </form>
+      <p class="muted">Your caps are held in escrow and paid to the lawman who brings them in.</p>
+    </section>
+
+    <!-- CARAVANS -->
+    <section class="page" data-page="caravans">
+      <h2>CARAVAN DISPATCH</h2>
+      <div id="caravan-status" class="status-box" hidden></div>
+      <div id="caravan-routes" class="cards"></div>
+      <p class="muted">Contracts are taken at their dispatch post. Your deposit comes back on delivery.</p>
+    </section>
+
+    <!-- FENCE -->
+    <section class="page" data-page="fence">
+      <h2>BLACK MARKET <span id="fence-name" class="accent"></span></h2>
+      <p class="muted" id="fence-none">Find a fence and press Activate on them.</p>
+      <div class="columns" id="fence-body" hidden>
+        <div class="col">
+          <h3>THEY BUY</h3>
+          <table class="table compact">
+            <thead><tr><th>ITEM</th><th>PRICE</th><th>YOU HAVE</th><th></th></tr></thead>
+            <tbody id="fence-buys"></tbody>
+          </table>
+        </div>
+        <div class="col">
+          <h3>THEY SELL</h3>
+          <table class="table compact">
+            <thead><tr><th>ITEM</th><th>PRICE</th><th>YOU HAVE</th><th></th></tr></thead>
+            <tbody id="fence-sells"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VENDOR -->
+    <section class="page" data-page="vendor">
+      <h2>TRADE <span id="vendor-name" class="accent"></span></h2>
+      <p class="muted" id="vendor-none">Find a trader at Diamond City, Goodneighbor, Bunker Hill, Sanctuary or the Prydwen and press Activate on them. <kbd>/vendors</kbd> lists them.</p>
+      <div id="vendor-body" hidden>
+        <div class="vendor-head">
+          <div class="vendor-who"><span id="vendor-trade"></span><span class="muted" id="vendor-hub"></span></div>
+          <div class="vendor-meta">
+            <span class="vendor-stat"><span class="muted">THEIR CAPS</span> <b id="vendor-purse"></b></span>
+            <span class="vendor-stat"><span class="muted">RESTOCK</span> <b id="vendor-restock"></b></span>
+          </div>
+        </div>
+        <div class="vendor-cats" id="vendor-cats"></div>
+        <table class="table compact vendor-table">
+          <thead><tr><th>ITEM</th><th>STOCK</th><th class="num">PRICE</th><th class="num">THEY PAY</th><th class="num">YOU HAVE</th><th></th></tr></thead>
+          <tbody id="vendor-offers"></tbody>
+        </table>
+        <p class="muted small">Prices rise as a shelf empties and ease when it is full. Traders pay for goods out of their own caps, which refill every restock.</p>
+      </div>
+    </section>
+
+    <!-- JOBS -->
+    <section class="page" data-page="jobs">
+      <h2>JOB BOARD <span id="jobs-board" class="accent"></span></h2>
+      <div class="jobs-meter" id="jobs-meter"></div>
+      <div id="jobs-active" class="job-active" hidden></div>
+      <div class="vendor-cats" id="jobs-cats"></div>
+      <div id="jobs-list" class="cards"></div>
+      <p class="muted small" id="jobs-foot">Take jobs at a board: Diamond City market, Goodneighbor, Bunker Hill and Sanctuary ([G] at the board). One job at a time; each job has its own cooldown, and the boards pay for at most a few jobs an hour.</p>
+    </section>
+
+    <!-- GANG -->
+    <section class="page" data-page="gang">
+      <!-- Not in a gang: invites, found one, the directory -->
+      <div id="gang-none" hidden>
+        <h2>GANGS <span class="accent">/ NO AFFILIATION</span></h2>
+        <div id="gang-invites"></div>
+        <div class="columns">
+          <div class="col">
+            <h3>FOUND A GANG</h3>
+            <form id="gang-create" class="gang-form" autocomplete="off">
+              <label>NAME<input id="gang-create-name" type="text" maxlength="24" placeholder="The Lexington Lowlifes" /></label>
+              <label>TAG<input id="gang-create-tag" type="text" maxlength="4" placeholder="LXL" /></label>
+              <div class="gang-colors" id="gang-create-colors"></div>
+              <div class="gang-preview" id="gang-create-preview"></div>
+              <button type="submit" class="btn" id="gang-create-btn">FOUND GANG</button>
+              <p class="muted small" id="gang-create-note"></p>
+            </form>
+          </div>
+          <div class="col">
+            <h3>GANGS OF THE COMMONWEALTH</h3>
+            <table class="table compact"><thead><tr><th>TAG</th><th>NAME</th><th class="num">MEMBERS</th><th class="num">ONLINE</th></tr></thead><tbody id="gang-directory"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <!-- In a gang -->
+      <div id="gang-body" hidden>
+        <div class="gang-head" id="gang-head"></div>
+        <div class="columns gang-cols">
+          <div class="col">
+            <h3>ROSTER <span class="muted" id="gang-count"></span></h3>
+            <table class="table compact gang-roster"><thead><tr><th></th><th>NAME</th><th>RANK</th><th></th></tr></thead><tbody id="gang-roster"></tbody></table>
+            <div id="gang-recruit"></div>
+          </div>
+          <div class="col">
+            <h3>GANG BANK</h3>
+            <div class="gang-bank">
+              <div class="gang-bank-total" id="gang-bank-total">0</div>
+              <div class="gang-bank-row">
+                <input id="gang-bank-amount" type="number" min="1" step="1" value="100" />
+                <button type="button" class="btn small" id="gang-deposit">DEPOSIT</button>
+                <button type="button" class="btn small ghost" id="gang-withdraw">WITHDRAW</button>
+              </div>
+              <p class="muted small" id="gang-bank-note"></p>
+            </div>
+            <h3>LOG</h3>
+            <ul class="gang-log" id="gang-log"></ul>
+            <div id="gang-boss"></div>
+            <div class="gang-leave"><button type="button" class="btn small ghost" id="gang-leave">LEAVE GANG</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN (staff only: the server sends this data to staff alone and checks every action) -->
+    <section class="page" data-page="admin">
+      <h2>ADMIN PANEL <span class="accent" id="adm-count"></span></h2>
+      <div class="adm-grid">
+        <div class="adm-col">
+          <div class="adm-bar">
+            <input id="adm-filter" type="text" maxlength="32" placeholder="FILTER BY NAME OR ID" />
+            <button type="button" class="btn small ghost" id="adm-refresh">REFRESH</button>
+          </div>
+          <div class="adm-scroll">
+            <table class="table compact adm-table">
+              <thead><tr><th class="num">#</th><th>CHARACTER</th><th>FAC</th><th class="num">LV</th><th class="num">HP</th><th class="num">CAPS</th><th>STATE</th></tr></thead>
+              <tbody id="adm-players"></tbody>
+            </table>
+          </div>
+          <div class="adm-card" id="adm-target"></div>
+        </div>
+        <div class="adm-col">
+          <div class="adm-card">
+            <h3>REPORTS <span class="accent small" id="adm-tickets-count"></span></h3>
+            <ul class="adm-list adm-tickets" id="adm-tickets"></ul>
+          </div>
+          <div class="adm-card">
+            <h3>YOU</h3>
+            <div class="adm-row" id="adm-self"></div>
+            <div class="adm-row">
+              <span class="muted small">NOCLIP SPEED</span>
+              <input id="adm-speed" type="range" min="1" max="10" value="3" />
+              <b id="adm-speed-val">3</b>
+            </div>
+          </div>
+          <div class="adm-card">
+            <h3>WORLD <span class="muted small" id="adm-hour"></span></h3>
+            <div class="adm-row">
+              <input id="adm-time" type="number" min="0" max="23.9" step="0.5" value="12" />
+              <button type="button" class="btn small" id="adm-time-set">SET HOUR</button>
+              <span class="adm-quick" id="adm-time-quick"></span>
+            </div>
+            <div class="adm-row" id="adm-weather"></div>
+            <div class="adm-row">
+              <input id="adm-announce" type="text" maxlength="200" placeholder="SERVER ANNOUNCEMENT" />
+              <button type="button" class="btn small" id="adm-announce-send">ANNOUNCE</button>
+            </div>
+          </div>
+          <div class="adm-card">
+            <h3>LOCATIONS <span class="muted small">(* = still estimated)</span></h3>
+            <div class="adm-row"><input id="adm-loc-filter" type="text" maxlength="40" placeholder="FILTER LOCATIONS" /></div>
+            <ul class="adm-list" id="adm-locs"></ul>
+          </div>
+          <div class="adm-card">
+            <h3>PLACE PROPS &amp; NPCS <span class="muted small">(saved, rebuilt every restart)</span></h3>
+            <div class="adm-row">
+              <select id="adm-place-preset"></select>
+              <select id="adm-place-role"></select>
+            </div>
+            <div class="adm-row">
+              <input id="adm-place-label" type="text" maxlength="60" placeholder="LABEL (OPTIONAL)" />
+              <button type="button" class="btn small" id="adm-place-go">PLACE HERE</button>
+              <button type="button" class="btn small ghost" id="adm-place-preview" title="/placeghost: turn, raise and push it out before you confirm">PREVIEW</button>
+            </div>
+            <div class="adm-row">
+              <select id="adm-place-kind"><option value="prop">PROP</option><option value="item">ITEM</option><option value="npc">NPC</option></select>
+              <input id="adm-place-form" type="text" maxlength="64" placeholder="FORM ID OR EDITOR ID" />
+              <button type="button" class="btn small ghost" id="adm-place-custom">PLACE CUSTOM</button>
+            </div>
+            <div class="adm-row">
+              <input id="adm-bb-url" type="text" maxlength="80" placeholder="PICTURE: HTTPS://I.IMGUR.COM/....PNG" />
+              <input id="adm-bb-w" type="number" min="10" max="3000" placeholder="W" class="adm-num" />
+              <input id="adm-bb-h" type="number" min="10" max="3000" placeholder="H" class="adm-num" />
+              <button type="button" class="btn small ghost" id="adm-place-sign" title="/place sign: a bare picture with no prop">PLACE SIGN</button>
+            </div>
+            <div class="adm-row">
+              <input id="adm-prop-q" type="text" maxlength="40" placeholder="SEARCH EVERY PROP IN THE GAME: BILLBOARD, POSTER, SIGN..." />
+              <button type="button" class="btn small ghost" id="adm-prop-go">SEARCH</button>
+            </div>
+            <ul class="adm-list adm-prop-results" id="adm-prop-results" hidden></ul>
+            <ul class="adm-list" id="adm-placements"></ul>
+          </div>
+          <div class="adm-card adm-split">
+            <div>
+              <h3>GANGS</h3>
+              <ul class="adm-list short" id="adm-gangs"></ul>
+            </div>
+            <div>
+              <h3>TRADERS</h3>
+              <div class="adm-row"><button type="button" class="btn small" id="adm-restock">RESTOCK ALL</button></div>
+              <ul class="adm-list short" id="adm-vendors"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="muted small">Every button runs the matching staff command on the server (shown on hover), so the same rights and logs apply. F10 or /admin opens this page.</p>
+    </section>
+
+    <!-- GUIDE -->
+    <section class="page" data-page="stash">
+      <h2>STASH <span class="accent" id="stash-where"></span> <span class="muted small" id="stash-cap"></span></h2>
+      <div class="columns">
+        <div class="col">
+          <h3>YOU CARRY</h3>
+          <ul class="adm-list stash-list" id="stash-carried"></ul>
+        </div>
+        <div class="col">
+          <h3>IN YOUR LOCKER</h3>
+          <ul class="adm-list stash-list" id="stash-box"></ul>
+        </div>
+      </div>
+      <p class="muted small">Your locker is shared between every hub locker and kept safe while you're offline. Worn clothes and the weapon in your hands can't be stored.</p>
+    </section>
+
+    <!-- POLICE: terminal (records), armoury, uniform locker (server/police.ts) -->
+    <section class="page" data-page="police">
+      <h2>POLICE TERMINAL <span class="accent" id="pol-who"></span> <span class="muted small" id="pol-where"></span></h2>
+      <div class="vendor-cats" id="pol-sections">
+        <button type="button" class="chip on" data-sec="records">RECORDS</button>
+        <button type="button" class="chip" data-sec="armoury">ARMOURY</button>
+        <button type="button" class="chip" data-sec="uniform">UNIFORM LOCKER</button>
+      </div>
+
+      <div class="pol-sec" data-sec="records">
+        <p class="muted" id="pol-locked" hidden>The terminal is for lawmen on duty. Type /duty to clock on.</p>
+        <div id="pol-terminal">
+          <form id="pol-search" class="pol-search" autocomplete="off">
+            <input id="pol-query" type="text" maxlength="40" placeholder="Name or #id" />
+            <button type="submit" class="btn small">SEARCH</button>
+          </form>
+          <div class="columns pol-cols">
+            <div class="col pol-left">
+              <h3 id="pol-hits-title">WANTED</h3>
+              <ul class="adm-list pol-list" id="pol-hits"></ul>
+              <h3>BOLO</h3>
+              <ul class="adm-list pol-list short" id="pol-bolos"></ul>
+              <h3>IN CUSTODY</h3>
+              <ul class="adm-list pol-list short" id="pol-custody"></ul>
+            </div>
+            <div class="col pol-right">
+              <div id="pol-record-empty" class="muted">Search for a name, or pick someone from the list, to open their file.</div>
+              <div id="pol-record" hidden>
+                <div class="pol-rec-head">
+                  <div>
+                    <div class="pol-rec-name" id="pol-rec-name"></div>
+                    <div class="muted small" id="pol-rec-meta"></div>
+                  </div>
+                  <button type="button" class="btn small ghost" id="pol-rec-close">CLOSE FILE</button>
+                </div>
+                <div class="pol-warrant" id="pol-rec-warrant"></div>
+                <h3>ARRESTS <span class="muted small" id="pol-rec-arrests-n"></span></h3>
+                <ul class="adm-list pol-list short" id="pol-rec-arrests"></ul>
+                <h3>CHARGES</h3>
+                <ul class="adm-list pol-list short" id="pol-rec-charges"></ul>
+                <h3>NOTES AND REPORTS</h3>
+                <form id="pol-note" class="pol-note" autocomplete="off">
+                  <select id="pol-note-kind">
+                    <option value="note">NOTE</option>
+                    <option value="report">INCIDENT REPORT</option>
+                    <option value="bolo">BOLO (alerts officers on duty)</option>
+                  </select>
+                  <input id="pol-note-text" type="text" maxlength="400" placeholder="What happened, who was there, what was found..." />
+                  <button type="submit" class="btn small">FILE IT</button>
+                </form>
+                <ul class="adm-list pol-list" id="pol-rec-notes"></ul>
+              </div>
+            </div>
+          </div>
+          <div id="pol-log-wrap" hidden>
+            <h3>ARMOURY LOG</h3>
+            <ul class="adm-list pol-list short" id="pol-log"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="pol-sec" data-sec="armoury" hidden>
+        <p class="muted small" id="pol-arm-note"></p>
+        <table class="table compact vendor-table"><thead><tr><th>ITEM</th><th>RANK</th><th class="num">SIGNED OUT</th><th></th></tr></thead><tbody id="pol-armoury"></tbody></table>
+        <button type="button" class="btn small ghost" id="pol-return-all">HAND EVERYTHING BACK</button>
+        <p class="muted small">Draw and hand back at a police station while on duty. Whatever is still signed out comes back when you go off duty; a weapon that doesn't is written in the armoury log.</p>
+      </div>
+
+      <div class="pol-sec" data-sec="uniform" hidden>
+        <p class="muted small" id="pol-uni-note"></p>
+        <ul class="adm-list pol-list" id="pol-uniforms"></ul>
+        <p class="muted small">Your uniform goes on with /duty and your own clothes come back when you clock off. Power armor puts you in a frame at the locker; step out with the game's own key, or clock off.</p>
+      </div>
+    </section>
+
+    <section class="page" data-page="barter">
+      <h2>BARTER <span class="accent" id="bt-with"></span></h2>
+      <div id="bt-request" class="adm-card" hidden></div>
+      <div id="bt-open" hidden>
+        <div class="columns bt-cols">
+          <div class="col">
+            <h3>YOU CARRY</h3>
+            <ul class="adm-list stash-list" id="bt-carried"></ul>
+          </div>
+          <div class="col">
+            <h3>YOU GIVE <span class="bt-flag" id="bt-my-flag"></span></h3>
+            <ul class="adm-list bt-offer" id="bt-mine"></ul>
+            <div class="adm-row">
+              <span class="adm-lbl">CAPS</span>
+              <input id="bt-caps" type="number" min="0" step="1" value="0" />
+              <button type="button" class="btn small ghost" id="bt-caps-set">OFFER CAPS</button>
+              <span class="muted small" id="bt-mycaps"></span>
+            </div>
+          </div>
+          <div class="col">
+            <h3>THEY GIVE <span class="bt-flag" id="bt-their-flag"></span></h3>
+            <ul class="adm-list bt-offer" id="bt-theirs"></ul>
+            <div class="bt-their-caps" id="bt-their-caps"></div>
+          </div>
+        </div>
+        <div class="adm-row bt-actions">
+          <button type="button" class="btn" id="bt-ready">READY</button>
+          <button type="button" class="btn" id="bt-confirm" disabled>CONFIRM TRADE</button>
+          <button type="button" class="btn ghost" id="bt-cancel">CANCEL</button>
+          <span class="muted small" id="bt-hint"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" data-page="map">
+      <h2>WAYPOINTS <span class="accent small" id="map-tracking"></span></h2>
+      <p class="muted small">Pick a place and follow the chevrons on the ground. The marker also shows on your compass and Pip-Boy map. It switches off when you arrive. <b>/track off</b> stops it.</p>
+      <div class="adm-row"><input id="map-filter" type="text" maxlength="40" placeholder="FILTER PLACES" /><button type="button" class="btn small ghost" id="map-stop" hidden>STOP TRACKING</button></div>
+      <div class="map-groups" id="map-groups"></div>
+    </section>
+
+    <section class="page" data-page="holo">
+      <h2>HOLOTAPE <span class="accent" id="holo-code"></span> <span class="muted small" id="holo-signal"></span></h2>
+      <div class="columns holo-cols">
+        <div class="col holo-side">
+          <h3>MESSAGES</h3>
+          <ul class="adm-list holo-threads" id="holo-threads"></ul>
+          <h3>CONTACTS</h3>
+          <ul class="adm-list holo-contacts" id="holo-contacts"></ul>
+          <div class="adm-row">
+            <input id="holo-c-name" type="text" maxlength="24" placeholder="NAME" />
+            <input id="holo-c-code" type="text" maxlength="5" placeholder="CODE" />
+            <button type="button" class="btn small ghost" id="holo-c-add">SAVE</button>
+          </div>
+        </div>
+        <div class="col holo-main">
+          <h3 id="holo-title">NEW MESSAGE</h3>
+          <div class="holo-log" id="holo-log"></div>
+          <div class="adm-row holo-compose">
+            <input id="holo-to" type="text" maxlength="24" placeholder="TO: CODE OR CONTACT" />
+            <input id="holo-text" type="text" maxlength="300" placeholder="TYPE A MESSAGE" />
+            <button type="button" class="btn small" id="holo-send">SEND</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" data-page="guide">
+      <div class="guide">
+        <nav class="guide-nav" id="guide-nav"></nav>
+        <article class="guide-body" id="guide-body">
+          <div class="guide-sec" data-sec="welcome" data-title="WELCOME">
+            <h2>WELCOME TO THE COMMONWEALTH</h2>
+            <p class="guide-lead">You've just walked through the gate of Diamond City, the biggest settlement left in Boston. This guide covers everything you need for your first hours. It opens once on your first spawn. Press <kbd>F1</kbd> or type <kbd>/guide</kbd> to bring it back at any time.</p>
+            <ul class="guide-list">
+              <li><b>This is a roleplay server.</b> Play a character, not a gamer. Your character has a name, a past and a faction.</li>
+              <li><b>Survival needs are on.</b> Hunger, thirst and energy matter (the bars above your health), and there is no fast travel. Walk, or ride with a caravan.</li>
+              <li><b>Nobody knows your name yet.</b> To everyone else you're a <b>Stranger</b> in chat, over your head and on your nametag, until you introduce yourself: <kbd>/introduce</kbd>, INTRODUCE on the <kbd>Y</kbd> wheel, or showing your papers. OOC chat always shows names.</li>
+              <li><b>You start with</b> 150 caps, a Pipe Gun with 40 rounds of .38, 2 Stimpaks, water, food and some bobby pins.</li>
+              <li><b>You are safe for 30 seconds</b> after you spawn, and always inside the Diamond City Market and Sanctuary safe zones.</li>
+            </ul>
+            <div class="guide-steps">
+              <div class="guide-step"><span class="n">1</span><b>Pick a career</b><span>F2, then the CAREER tab. It's your trade for life.</span></div>
+              <div class="guide-step"><span class="n">2</span><b>Take a job</b><span>The job board is in the market. Walk up and press G.</span></div>
+              <div class="guide-step"><span class="n">3</span><b>Gear up</b><span>The traders around the market buy and sell. Activate them.</span></div>
+            </div>
+          </div>
+
+          <div class="guide-sec" data-sec="keys" data-title="CONTROLS">
+            <h2>CONTROLS</h2>
+            <table class="table compact guide-keys">
+              <tbody>
+                <tr><td><kbd>F2</kbd></td><td>Pip-Boy terminal: your file, interactions, bounties, caravans, career, trade, jobs, gang, stash, holo, the map and this guide. Esc or F2 closes it. Tab flips between pages.</td></tr>
+                <tr><td><kbd>F1</kbd></td><td>Open this guide.</td></tr>
+                <tr><td><kbd>Y</kbd></td><td>Interaction wheel on the player in front of you: show ID, give caps, revive, and police actions for lawmen.</td></tr>
+                <tr><td><kbd>G</kbd></td><td>Use what's here: job boards, caravan dispatch, career work sites and stations, chem labs, safes. Press it again to stop working.</td></tr>
+                <tr><td><kbd>B</kbd> (hold)</td><td>Talk on your faction's radio channel.</td></tr>
+                <tr><td><kbd>H</kbd> (hold)</td><td>While bleeding out, after 30 s: give up and wake at the nearest clinic.</td></tr>
+                <tr><td><kbd>N</kbd> (hold)</td><td>Push to talk (proximity voice).</td></tr>
+                <tr><td><kbd>`</kbd></td><td>Voice range: whisper, normal or shout (the key left of 1). The HUD shows which.</td></tr>
+                <tr><td><kbd>T</kbd></td><td>Open the chat to talk. (It used to be U; the game's old chat is switched off.)</td></tr>
+                <tr><td><kbd>/</kbd></td><td>Open the chat with a <kbd>/</kbd> already typed, ready for a command.</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Close the chat or the terminal and get back to the game.</td></tr>
+                <tr><td>Activate</td><td>On a trader: trade. On a downed player: revive with a Stimpak. On a fence: the black market.</td></tr>
+              </tbody>
+            </table>
+            <p class="muted small">The game's console and spawn menus are locked for players. If a screen ever won't let go of your mouse, type <kbd>/unstuck</kbd>.</p>
+          </div>
+
+          <div class="guide-sec" data-sec="chat" data-title="CHAT">
+            <h2>THE CHAT BOX</h2>
+            <p>Press <kbd>T</kbd> to open the chat, or <kbd>/</kbd> to open it straight into a command. It sits on the left side of your screen and fades out when nobody is talking.</p>
+            <table class="table compact guide-keys">
+              <tbody>
+                <tr><td><kbd>Enter</kbd></td><td>Send what you typed. An empty line just closes the chat.</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Close it without sending. Clicking anywhere outside the box closes it too.</td></tr>
+                <tr><td><kbd>Up</kbd> / <kbd>Down</kbd></td><td>Scroll back through what you sent before. While the command list is showing, they pick a command instead.</td></tr>
+                <tr><td><kbd>Tab</kbd></td><td>Finish the command you're typing. Start with <kbd>/</kbd> and the box suggests every command you can use, with what it does.</td></tr>
+                <tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Scroll the chat history.</td></tr>
+              </tbody>
+            </table>
+            <ul class="guide-list">
+              <li><b>Tabs</b> along the top filter what you see: ALL, LOCAL, OOC, RADIO, GANG and SYSTEM (staff also get STAFF). A tab lights up when something new lands in it. Typing while on the OOC tab sends to <kbd>/ooc</kbd>, and on the GANG tab to <kbd>/g</kbd>; the label next to the box shows where your line will go.</li>
+              <li><b>Move it</b> by dragging the <b>⠿ MOVE</b> grip while the chat is open. Your spot is remembered. Double-click the grip to put it back.</li>
+              <li><b>/me and /do</b> float above your character's head for a few seconds, so people nearby see them in the world, not in the chat.</li>
+              <li>Local talk reaches people near you. <kbd>/w</kbd> whispers, <kbd>/s</kbd> shouts, <kbd>/ooc</kbd> is out of character for everyone, and <kbd>/b</kbd> is out of character nearby.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="map" data-title="FINDING YOUR WAY">
+            <h2>FINDING YOUR WAY</h2>
+            <ul class="guide-list">
+              <li>Open F2, then <b>MAP</b>, and pick any trader, workstation, job board, clinic or your current quest. A trail of arrows on the ground leads you there, with a beacon over the spot and the distance on screen.</li>
+              <li>Or type <kbd>/track &lt;name&gt;</kbd>, <kbd>/track quest</kbd> for your quest, and <kbd>/track off</kbd> to stop. <kbd>/track</kbd> on its own opens the MAP list.</li>
+              <li>The trail follows walkable ground and goes through doors and gates, like the Diamond City gate. If the target is behind you, an arrow on the edge of your screen points the way.</li>
+              <li>Your compass and Pip-Boy map get the marker as well.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="commands" data-title="COMMANDS">
+            <h2>COMMANDS</h2>
+            <dl class="guide-cmds">
+              <dt>/help [category]</dt><dd>Every command you can use.</dd>
+              <dt>/report [id] &lt;what happened&gt;</dt><dd>Tell the staff. Put a player's id first to report them.</dd>
+              <dt>/needs, /rest</dt><dd>Your hunger, thirst and energy; rest in a safe zone.</dd>
+              <dt>/rooms, /rent, /room</dt><dd>Rent a room in Diamond City: a private stash and a bed of your own.</dd>
+              <dt>/stash</dt><dd>Your locker at Diamond City or Sanctuary (also the STASH tab).</dd>
+              <dt>/holo</dt><dd>Your Pip-Boy inbox. /holo code shows your number; /holo &lt;code|contact&gt; &lt;text&gt; sends.</dd>
+              <dt>/trade &lt;id&gt;</dt><dd>Offer a safe trade to someone near you: items and caps, both sides READY then CONFIRM.</dd>
+              <dt>/me, /do</dt><dd>Describe what your character does, or what others see. It floats over your head.</dd>
+              <dt>/track &lt;name|quest|off&gt;</dt><dd>Show a trail to a trader, workstation, job board, clinic or your quest.</dd>
+              <dt>/introduce [id]</dt><dd>Tell people your name: everyone close by, or one person. Until then you're a Stranger to them.</dd>
+              <dt>/desc, /examine &lt;id&gt;</dt><dd>Set how you look to others; take a good look at someone.</dd>
+              <dt>/ooc (/o), /b</dt><dd>Out-of-character chat: global, or local.</dd>
+              <dt>/w, /s</dt><dd>Whisper or shout in local chat.</dd>
+              <dt>/pay &lt;id|name&gt; &lt;caps&gt;</dt><dd>Hand caps to someone near you.</dd>
+              <dt>/showid &lt;id|name&gt;</dt><dd>Show your papers.</dd>
+              <dt>/jobs, /job</dt><dd>The job board; /job status, /job quit, /job turnin.</dd>
+              <dt>/career</dt><dd>Your career and current quest.</dd>
+              <dt>/gang, /g</dt><dd>Your gang, and gang chat. /gangs lists every gang.</dd>
+              <dt>/caravan</dt><dd>Caravan contracts (at a dispatch post).</dd>
+              <dt>/vendors</dt><dd>Where every trader stands.</dd>
+              <dt>/radio &lt;channel|off&gt;</dt><dd>Tune your radio.</dd>
+              <dt>/treat &lt;id&gt;</dt><dd>Use an Antiseptic on someone's illness.</dd>
+              <dt>/giveup</dt><dd>Stop bleeding out and wake at a clinic (after 30 s). Holding H does the same.</dd>
+              <dt>/charselect</dt><dd>Back to your characters.</dd>
+              <dt>/unstuck</dt><dd>If a screen won't let go of your mouse.</dd>
+            </dl>
+          </div>
+
+          <div class="guide-sec" data-sec="careers" data-title="CAREERS">
+            <h2>CAREERS</h2>
+            <p>Every character picks one of eight trades: <b>Salvaging, Woodworking, Gunsmithing &amp; Armor, Chemistry, Cooking, Tailoring, Hunting</b> or <b>Mercenary</b>. Open F2, then CAREER, read each one and lock it in. Only staff can change it afterwards, so choose with care.</p>
+            <ul class="guide-list">
+              <li>Your career gives you quests. Each one you finish is a level, up to 100, and pays caps.</li>
+              <li>Your <b>Wasteland level</b> (bottom left of your HUD) grows with everything you do: time played, jobs, caravans, arrests, revives and quests. Each level gives a point to spend here: +1 S.P.E.C.I.A.L. or a perk point.</li>
+              <li>Levels unlock things: heists at 5, founding a gang at 10, better guns and armour at the traders. Type /level to see yours.</li>
+              <li>Work sites and stations are marked on your map. Press G at one to work it.</li>
+              <li>Some board jobs give XP to the matching career (shown on the job card).</li>
+              <li>At level 100 you become a Master, and the whole server hears about it.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="jobs" data-title="JOBS">
+            <h2>JOBS</h2>
+            <p>Job boards stand in the <b>Diamond City market</b>, <b>Goodneighbor</b>, <b>Bunker Hill</b> and <b>Sanctuary</b>. Walk up and press <kbd>G</kbd>, or check them anywhere with <kbd>/jobs</kbd> (you take a job at a board that offers it).</p>
+            <table class="table compact">
+              <tbody>
+                <tr><td><b>Courier</b></td><td>Mail, parcels and escorts. Get to the marker before the clock runs out.</td></tr>
+                <tr><td><b>Security</b></td><td>Patrols and holding a settlement. Market patrols are for lawmen.</td></tr>
+                <tr><td><b>Bounty</b></td><td>Kill raiders, ferals, Gunners, super mutants or pests. Some only count in a certain area.</td></tr>
+                <tr><td><b>Scavenging / Supply</b></td><td>Bring goods to the board. They go onto a trader's shelf for everyone else.</td></tr>
+                <tr><td><b>Shifts</b></td><td>Stay at a post: gate watch, the radio booth, the clinic. Walking off pauses the clock.</td></tr>
+              </tbody>
+            </table>
+            <ul class="guide-list">
+              <li>You can do one job at a time. Going down, quitting or running out of time fails it.</li>
+              <li>Every job has a cooldown, and you can finish at most 6 jobs an hour.</li>
+              <li>Steady job work pays about 300 to 600 caps an hour.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="economy" data-title="CAPS &amp; TRADE">
+            <h2>CAPS &amp; TRADE</h2>
+            <ul class="guide-list">
+              <li><b>Traders</b> stand in Diamond City, Goodneighbor, Bunker Hill, Sanctuary and on the Prydwen. Activate one to open TRADE. <kbd>/vendors</kbd> lists them.</li>
+              <li><b>Stock is real.</b> When a shelf runs low its price goes up, and when it's full the price comes down. Supply jobs and player sales fill the shelves.</li>
+              <li><b>Traders pay with their own caps</b>, about 30% of the shelf price, and their caps refill every 20 minutes. Selling is a side income, not a living.</li>
+              <li><b>Ways to earn:</b> careers, jobs, caravans (you pay a deposit and get it back on delivery), duty pay for lawmen, and, for outlaws, fences, chems and heists.</li>
+              <li><b>Ways to lose caps:</b> clinic fees, lost caravan deposits, bounties, and being robbed.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="gangs" data-title="GANGS">
+            <h2>GANGS</h2>
+            <p>Players run their own crews alongside the official factions. Open F2, then <b>GANG</b>, or type <kbd>/gang</kbd>.</p>
+            <ul class="guide-list">
+              <li><b>Founding</b> needs Wasteland level 10 and costs 1,500 caps. You pick a name, a 2-4 letter tag and a colour. The tag shows on every member's nametag.</li>
+              <li><b>Ranks:</b> Prospect, Member, Lieutenant and Boss. The Boss can rename them. Lieutenants and the Boss invite people, kick lower ranks and promote.</li>
+              <li><b>Inviting:</b> use the GANG tab, <kbd>Y</kbd> then GANG INVITE, or <kbd>/gang invite &lt;id|name&gt;</kbd>. The other player types <kbd>/gang accept</kbd>.</li>
+              <li><b>Gang bank:</b> anyone can deposit. Lieutenants can withdraw up to 500 caps a day, and the Boss can withdraw freely. Every movement goes in the gang log.</li>
+              <li><b>Talk:</b> <kbd>/g</kbd> is gang chat. <kbd>/radio gang</kbd> tunes your gang's private radio band (hold <kbd>B</kbd>).</li>
+              <li>You can be in one gang at a time. After leaving one, you wait an hour before joining another. Lawmen can't be in a gang.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="factions" data-title="FACTIONS &amp; LAW">
+            <h2>FACTIONS &amp; THE LAW</h2>
+            <p>You start as a Commonwealth Settler. The lawman factions, <b>Diamond City Security</b>, <b>the Minutemen</b> and <b>the Brotherhood of Steel</b>, recruit in character. <b>Outlaws</b> run the black market.</p>
+            <ul class="guide-list">
+              <li><b>Downing someone is assault.</b> You get a bounty automatically, and a bigger one if the victim is a lawman on duty.</li>
+              <li><b>Lawmen on duty</b> (<kbd>/duty</kbd>) can cuff, frisk, confiscate and arrest anyone with a bounty or a charge. An arrest means jail time based on your bounty.</li>
+              <li><b>Bounties</b> can be posted on anyone (F2, then BOUNTIES). The caps are held until a lawman brings the target in.</li>
+              <li><b>Heists</b> trip a silent alarm. The law is told, but you aren't.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="medical" data-title="BLEEDOUT">
+            <h2>BLEEDING OUT</h2>
+            <ul class="guide-list">
+              <li>A killing blow doesn't kill you. You go down and bleed out for <b>2 minutes</b>.</li>
+              <li>Anyone with a <b>Stimpak</b> can get you back up: they Activate you, or use <kbd>/revive</kbd>. Carry spares for your friends.</li>
+              <li>If no one comes, you wake at the nearest clinic. It is <b>free below Wasteland level 10</b>, then 3 caps per level after that, up to the clinic's fee (Sanctuary 50, Diamond City 80). Downed by a raider or creature costs half. After 30 s you can hold <kbd>H</kbd> (or type <kbd>/giveup</kbd>) to go there sooner. You stay down and safe until you land there, and nothing can hurt you for 12 seconds after you wake.</li>
+              <li>If you log off while down, you still wake at a clinic, with a 100 cap penalty on top.</li>
+              <li>If you go down during a job or a caravan, you lose it.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="needs" data-title="SURVIVAL">
+            <h2>HUNGER, THIRST &amp; ENERGY</h2>
+            <ul class="guide-list">
+              <li>The three bars above your health are <b>FOOD</b>, <b>H2O</b> and <b>NRG</b>. They drop slowly while you play (about 2 to 5 hours from full to empty) and barely move while you're idle.</li>
+              <li><b>Eat and drink</b> from your Pip-Boy: water, Nuka-Cola, crops, meat and cooked meals all count. Cooked food and purified water go furthest. Alcohol quenches a little but tires you.</li>
+              <li><b>Sleep</b> in any bed for a big energy boost, or type <kbd>/rest</kbd> in a safe zone and stand still for 20 seconds.</li>
+              <li>Under 25 you get a warning. Near empty you slowly lose health (never below 30%), and when you're exhausted you can't sprint. Nobody starves to death here.</li>
+              <li><kbd>/needs</kbd> shows the exact numbers.</li>
+              <li><b>Sickness:</b> high rads give Rad Sickness (RadAway clears it). Raw meat can give Parasites, dirty water Dysentery, and a bad fall an Infected Wound. They make you hungrier, thirstier or more tired and wear off in an hour or two, or sooner: <kbd>/treat &lt;id&gt;</kbd> with an Antiseptic (anyone can), or <kbd>/cure</kbd> at a clinic for 60 caps.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="voice" data-title="VOICE &amp; RADIO">
+            <h2>VOICE &amp; RADIO</h2>
+            <ul class="guide-list">
+              <li><b>Proximity voice</b> is always on: people near you hear you. Hold <kbd>N</kbd> to talk, and press <kbd>`</kbd> (left of 1) to switch between whisper, normal and shout.</li>
+              <li><b>Radio:</b> hold <kbd>B</kbd> to transmit on your channel. Everyone tuned in hears you anywhere on the map. Settlers have <b>civ</b>, lawmen have <b>law</b> and their own faction channel, and outlaws have <b>outlaws</b>. Use <kbd>/radio &lt;channel|off&gt;</kbd> to tune.</li>
+              <li>Keep the radio in character. Use <kbd>/ooc</kbd> for out-of-character talk.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="safezones" data-title="SAFE ZONES">
+            <h2>SAFE ZONES</h2>
+            <ul class="guide-list">
+              <li><b>Diamond City Market</b> and <b>Sanctuary Hills</b> are safe zones. Players can't hurt each other inside them. The HUD shows SAFE ZONE while you're in one.</li>
+              <li>Creatures don't respect safe zones. Keep your gun handy at the edges.</li>
+              <li>Don't use a safe zone as a shield: firing out of one, or running into one to escape an arrest, is against the rules.</li>
+            </ul>
+          </div>
+
+          <div class="guide-sec" data-sec="rules" data-title="RULES">
+            <h2>SERVER RULES</h2>
+            <ol class="guide-rules">
+              <li><b>Stay in character</b> in local chat and on the radio. Out-of-character talk goes in <kbd>/ooc</kbd> or <kbd>/b</kbd>.</li>
+              <li><b>No random killing (RDM).</b> Violence needs a roleplay reason, and the other person needs a chance to respond.</li>
+              <li><b>Value your life (fear RP).</b> When you're outgunned, act like it.</li>
+              <li><b>No metagaming.</b> Don't use what you learned out of character (Discord, streams) in character.</li>
+              <li><b>No powergaming.</b> Don't force actions on others with /me, and don't do things your character couldn't.</li>
+              <li><b>No combat logging.</b> Don't leave to avoid being downed, robbed or arrested.</li>
+              <li><b>No exploits or cheats.</b> Report bugs to staff. Don't farm them.</li>
+              <li><b>Respect everyone.</b> No harassment, hate speech or out-of-character abuse.</li>
+              <li><b>Staff have the final say.</b> Take disputes to Discord after the scene, not in the middle of it.</li>
+            </ol>
+            <button type="button" class="btn" id="guide-done">GOT IT, LET ME PLAY</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- CHEMS -->
+    <section class="page" data-page="chems">
+      <h2>CHEMISTRY <span id="chem-lab" class="accent"></span></h2>
+      <div id="chem-cooking" class="status-box" hidden></div>
+      <div id="chem-recipes" class="cards"></div>
+      <p class="muted">Cook at a chem lab. Walking away or going down ruins the batch; cancelling returns the ingredients.</p>
+    </section>
+
+    <!-- CAREER -->
+    <section class="page" data-page="career">
+      <!-- Pick screen: shown until the character locks in a career -->
+      <div id="career-pick" class="career-pick" hidden>
+        <h2>CHOOSE YOUR CAREER <span class="muted small">ONE PATH. LOCKED IN FOR GOOD.</span></h2>
+        <div class="columns">
+          <div class="col narrow">
+            <ul id="career-choices" class="list selectable"></ul>
+            <div class="lock-box">
+              <button type="button" class="btn" id="career-lock">LOCK IN CAREER</button>
+              <div class="muted small" id="career-lock-note"></div>
+              <p class="muted small points-hint" id="career-choice-points"></p>
+            </div>
+          </div>
+          <div class="col detail-pane" id="career-choice-detail">
+            <div class="detail-title" id="career-choice-name"></div>
+            <div class="accent" id="career-choice-tagline"></div>
+            <p id="career-choice-desc"></p>
+            <div class="choice-grid">
+              <div>
+                <h3>THE WORK</h3>
+                <ul id="career-choice-highlights" class="list compact bullets"></ul>
+                <h3>PERKS</h3>
+                <ul id="career-choice-perks" class="list compact bullets"></ul>
+                <h3>STARTER KIT</h3>
+                <ul id="career-choice-kit" class="list compact bullets"></ul>
+                <h3>GAME PERK <span class="muted small" id="career-choice-themed-name"></span></h3>
+                <ul id="career-choice-themed" class="list compact perk-ranks"></ul>
+              </div>
+              <div>
+                <h3>WHAT YOU MAKE</h3>
+                <ul id="career-choice-crafts" class="list compact two-col"></ul>
+                <h3>MASTER REWARD <span class="muted small">AT LEVEL 100</span></h3>
+                <p class="master-text" id="career-choice-master"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- The career itself -->
+      <div id="career-main" hidden>
+        <div class="career-head">
+          <div>
+            <div class="detail-title" id="career-title"></div>
+            <div class="muted small" id="career-sub"></div>
+          </div>
+          <div class="career-level">
+            <span id="career-level-text"></span>
+            <div class="meter"><div class="meter-fill" id="career-level-fill"></div></div>
+          </div>
+        </div>
+        <div id="career-working" class="status-box" hidden></div>
+        <div class="columns">
+          <div class="col">
+            <h3 id="career-quest-head">CURRENT QUEST <button type="button" class="btn small" id="career-track">TRACKING ON</button></h3>
+            <div id="career-quest" class="quest"></div>
+            <h3>QUEST LOG</h3>
+            <ul id="career-log" class="list compact quest-log"></ul>
+            <h3 id="career-nodes-head">WORK SITES</h3>
+            <ul id="career-nodes" class="list compact"></ul>
+            <h3>MATERIALS</h3>
+            <ul id="career-materials" class="list compact"></ul>
+            <p class="muted small">Materials have no game item: trade them with <kbd>/handover</kbd>.</p>
+          </div>
+          <div class="col">
+            <h3>RECIPES <span class="muted small" id="career-station"></span></h3>
+            <ul id="career-recipes" class="list selectable recipe-list"></ul>
+            <div id="career-recipe" class="detail-pane small-pane"></div>
+          </div>
+          <div class="col progression">
+            <h3>LEVEL POINTS <span class="points-badge" id="career-points-free"></span></h3>
+            <p class="muted small" id="career-points-note"></p>
+            <ul id="career-special" class="list compact special-spend"></ul>
+            <div class="row-buttons"><button type="button" class="btn small" id="career-perkpoint">TAKE A PERK</button></div>
+            <h3>GAME PERK <span class="muted small" id="career-themed-name"></span></h3>
+            <ul id="career-themed" class="list compact perk-ranks"></ul>
+            <h3>MASTER REWARD <span class="muted small" id="career-master-state"></span></h3>
+            <p class="master-text" id="career-master-text"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="terminal-foot">
+      <span id="foot-msg">&gt; READY_</span>
+      <span class="foot-box" id="foot-caps">0 CAPS</span>
+      <span class="foot-box foot-career" id="foot-career"><span id="foot-career-text">NO CAREER</span><span class="meter"><span class="meter-fill" id="foot-career-fill"></span></span></span>
+      <span class="foot-box foot-keys"><kbd>TAB</kbd> NEXT &nbsp; <kbd>ESC</kbd> CLOSE</span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

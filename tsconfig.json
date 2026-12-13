@@ -1,0 +1,9 @@
+{
+  // Solution file: `tsc -b` builds the server and client halves as two separate programs,
+  // so server globals never leak into client code (and the reverse).
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.server.json" },
+    { "path": "./tsconfig.client.json" }
+  ]
+}

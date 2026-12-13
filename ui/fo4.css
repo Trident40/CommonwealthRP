@@ -1,0 +1,544 @@
+/* Commonwealth Frontier RP: Fallout 4 skin.
+   Loaded after style.css and overrides it, so every screen reads like the game's own Pip-Boy,
+   HUD and RobCo terminals: one-colour phosphor on dark glass, condensed type, inverse-highlight
+   rows, the notched tab line, the segmented status bar along the bottom.
+
+   Fonts are bundled and open-licensed (SIL OFL, see fonts/): Roboto Condensed for the Pip-Boy
+   and HUD, Share Tech Mono for RobCo terminals. No game assets are used. */
+
+@font-face { font-family: "CFRP Condensed"; src: url("fonts/roboto-condensed-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "CFRP Condensed"; src: url("fonts/roboto-condensed-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "CFRP Condensed"; src: url("fonts/roboto-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "CFRP Mono"; src: url("fonts/share-tech-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+
+/* Fallout 4's default Pip-Boy / HUD green, and its amber preset. */
+:root,
+body.theme-green {
+  --rgb: 26, 255, 98;
+  --phosphor: rgb(var(--rgb));
+  --phosphor-dim: rgba(var(--rgb), 0.58);
+  --phosphor-faint: rgba(var(--rgb), 0.11);
+  --phosphor-soft: rgba(var(--rgb), 0.2);
+  --phosphor-glow: rgba(var(--rgb), 0.5);
+  --screen: #010d05;
+  --screen-2: #031a0b;
+  --ink: #021006;
+  --success: rgb(var(--rgb));
+  --font: "CFRP Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --mono: "CFRP Mono", "Share Tech Mono", "Consolas", monospace;
+}
+
+body.theme-amber {
+  --rgb: 255, 182, 66;
+  --screen: #0f0901;
+  --screen-2: #1b1003;
+  --ink: #140b00;
+}
+
+html, body {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.crt-text, .crt-panel { text-shadow: 0 0 2px var(--phosphor-glow), 0 0 10px var(--phosphor-faint); }
+
+kbd {
+  display: inline-block;
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 0.82em;
+  line-height: 1.2;
+  padding: 0 0.4em;
+  border: 1px solid var(--phosphor);
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Glass: the screen every full panel sits on                          */
+/* ------------------------------------------------------------------ */
+
+.terminal,
+.charscreen {
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 45%, rgba(var(--rgb), 0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at center, rgba(3, 22, 10, 0.93) 0%, rgba(1, 10, 4, 0.96) 70%, rgba(0, 0, 0, 0.98) 100%);
+  box-shadow: inset 0 0 160px rgba(0, 0, 0, 0.95), inset 0 0 40px rgba(var(--rgb), 0.06);
+}
+
+body.theme-amber .terminal,
+body.theme-amber .charscreen {
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 45%, rgba(var(--rgb), 0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at center, rgba(24, 14, 2, 0.93) 0%, rgba(12, 7, 1, 0.96) 70%, rgba(0, 0, 0, 0.98) 100%);
+}
+
+.terminal {
+  position: fixed;
+  inset: 5vh 6vw;
+  left: 6vw;
+  top: 5vh;
+  width: auto;
+  height: auto;
+  transform: none;
+  border: none;
+  border-radius: 0;
+  padding: 22px 34px 16px;
+  animation: pip-on 0.28s ease-out;
+}
+
+@keyframes pip-on {
+  0% { opacity: 0; filter: brightness(2.2) blur(2px); }
+  40% { opacity: 1; }
+  100% { opacity: 1; filter: none; }
+}
+
+.scanlines {
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.22) 2px 3px, transparent 3px 4px);
+  mix-blend-mode: multiply;
+}
+.scanlines::after { opacity: 0.35; height: 180px; }
+.flicker { animation-duration: 6s; }
+
+/* ------------------------------------------------------------------ */
+/* Header and the notched tab line                                     */
+/* ------------------------------------------------------------------ */
+
+.terminal-head { border-bottom: none; padding-bottom: 0; align-items: center; }
+.brand-mark { font-size: 15px; font-weight: 700; letter-spacing: 0.16em; color: var(--phosphor-dim); }
+.brand-sub { font-size: 12px; letter-spacing: 0.12em; }
+#head-caps { font-weight: 700; letter-spacing: 0.06em; }
+
+.pill {
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 13px;
+  border-color: var(--phosphor-dim);
+  border-radius: 0;
+  padding: 2px 10px;
+}
+.pill.on { background: var(--phosphor); color: var(--ink); }
+.button-pill:hover, .button-pill:focus-visible { background: var(--phosphor); color: var(--ink); text-shadow: none; }
+
+.tabs,
+.cs-steps {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 16px;
+  border-bottom: 2px solid var(--phosphor);
+  padding: 0 10%;
+}
+
+.tab,
+.cs-step {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 4px 18px 6px;
+  margin-bottom: -2px;
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--phosphor-dim);
+  background: transparent;
+  border: 2px solid transparent;
+  border-bottom: none;
+}
+
+.cs-step { font-size: 17px; padding: 3px 14px 5px; }
+
+.tab:hover,
+.cs-step:hover:not(:disabled) { color: var(--phosphor); background: transparent; }
+
+/* The active page sits inside a bracket that rises out of the line, as the Pip-Boy draws it. */
+.tab.active,
+.cs-step.active,
+.cs-step.done.active {
+  color: var(--phosphor);
+  background: linear-gradient(to bottom, rgba(var(--rgb), 0.06), var(--screen) 80%);
+  border-color: var(--phosphor);
+  border-bottom: 2px solid var(--screen);
+  text-shadow: 0 0 8px var(--phosphor-glow);
+}
+
+body.theme-green .tab.active, body.theme-green .cs-step.active { border-bottom-color: #03160a; }
+body.theme-amber .tab.active, body.theme-amber .cs-step.active { border-bottom-color: #160d02; }
+
+.cs-step.done { color: var(--phosphor); }
+
+/* ------------------------------------------------------------------ */
+/* Page content                                                        */
+/* ------------------------------------------------------------------ */
+
+.page { padding: 4px 6px 12px; }
+.page::-webkit-scrollbar, .cs-view::-webkit-scrollbar, .cs-panel::-webkit-scrollbar { width: 6px; }
+.page::-webkit-scrollbar-thumb, .cs-view::-webkit-scrollbar-thumb, .cs-panel::-webkit-scrollbar-thumb { background: var(--phosphor-dim); }
+.page::-webkit-scrollbar-track, .cs-view::-webkit-scrollbar-track, .cs-panel::-webkit-scrollbar-track { background: transparent; }
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 10px 0 10px;
+  text-transform: uppercase;
+}
+h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, var(--phosphor-dim), transparent); }
+
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--phosphor-dim);
+  margin: 14px 0 6px;
+}
+
+.muted { color: var(--phosphor-dim); }
+.small { font-size: 13px; }
+.accent { font-weight: 700; }
+p { line-height: 1.4; }
+
+.columns { gap: 34px; }
+.col.narrow { flex: 0 0 340px; }
+
+/* Data rows: label left, value right, each on its own faint bar. */
+.kv { grid-template-columns: 170px 1fr; gap: 3px 0; }
+.kv dt, .kv dd { background: var(--phosphor-faint); padding: 5px 10px; }
+.kv dt { color: var(--phosphor-dim); font-weight: 500; }
+.kv dd { font-weight: 700; text-align: right; }
+
+/* Lists: no boxes; the row under the cursor fills, like every Pip-Boy list. */
+.list li {
+  border: none;
+  margin-bottom: 2px;
+  padding: 6px 12px;
+  align-items: center;
+  font-weight: 500;
+}
+.list.compact li { padding: 3px 10px; background: rgba(var(--rgb), 0.05); }
+.list.selectable li { position: relative; }
+.list.selectable li:hover { background: var(--phosphor-soft); }
+.list.selectable li.selected { background: var(--phosphor); color: var(--ink); text-shadow: none; font-weight: 700; }
+.list.selectable li.selected::before { content: ""; position: absolute; left: -10px; top: 50%; border: 5px solid transparent; border-left-color: var(--phosphor); transform: translateY(-50%); }
+.list li.locked { opacity: 0.42; }
+.list.bullets li { background: none; padding: 2px 0 2px 16px; position: relative; }
+.list.bullets li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 6px; height: 6px; background: var(--phosphor); }
+
+/* Buttons read as Pip-Boy prompts: a hairline box that fills when it has focus. */
+.btn {
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--phosphor);
+  padding: 5px 16px;
+  background: rgba(var(--rgb), 0.04);
+}
+.btn:hover, .btn:focus-visible { background: var(--phosphor); color: var(--ink); box-shadow: 0 0 12px var(--phosphor-glow); }
+.btn:disabled { opacity: 0.32; box-shadow: none; }
+.btn.ghost { border-color: var(--phosphor-dim); color: var(--phosphor-dim); background: transparent; }
+.btn.small { padding: 1px 9px; font-size: 13px; }
+.btn.warn { border-color: var(--warning); color: var(--warning); animation: blink-soft 1s ease-in-out infinite; }
+.btn.warn:hover { background: var(--warning); color: #1a1200; }
+.btn.on { background: var(--phosphor-soft); }
+
+@keyframes blink-soft { 50% { opacity: 0.6; } }
+
+input[type="text"], input[type="number"], input[type="password"], #cs-story {
+  font-family: var(--font);
+  font-weight: 500;
+  font-size: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border: none;
+  border-bottom: 2px solid var(--phosphor-dim);
+}
+input:focus, #cs-story:focus { border-bottom-color: var(--phosphor); box-shadow: 0 6px 12px -8px var(--phosphor-glow); }
+
+.table th { font-weight: 700; letter-spacing: 0.1em; font-size: 13px; }
+.table td { border-bottom: 2px solid transparent; background: var(--phosphor-faint); }
+.table tr:hover td { background: var(--phosphor-soft); }
+
+.cards { gap: 12px; }
+.card { border: none; background: var(--phosphor-faint); border-left: 3px solid var(--phosphor); padding: 12px 14px; }
+.card-title { font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; }
+.card.unavailable { border-left-color: var(--phosphor-dim); }
+
+.status-box { border: 1px solid var(--phosphor); background: rgba(var(--rgb), 0.08); font-weight: 700; letter-spacing: 0.06em; }
+
+.wheel { border-width: 2px; border-color: var(--phosphor); }
+.wheel-item { font-family: var(--font); font-weight: 700; font-size: 13px; }
+
+/* ------------------------------------------------------------------ */
+/* The status bar along the bottom (HP / LEVEL / AP on the Pip-Boy)    */
+/* ------------------------------------------------------------------ */
+
+.terminal-foot {
+  border-top: none;
+  padding-top: 10px;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  align-items: stretch;
+}
+
+.terminal-foot > span { background: var(--phosphor-soft); padding: 6px 14px; display: flex; align-items: center; white-space: nowrap; }
+#foot-msg { flex: 1; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-weight: 400; }
+.foot-career { gap: 12px; min-width: 300px; }
+.foot-keys kbd { margin: 0 4px 0 0; }
+
+.meter { display: inline-block; position: relative; height: 12px; flex: 1; min-width: 90px; border: 1px solid var(--phosphor); background: rgba(0, 0, 0, 0.35); }
+.meter-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--phosphor); box-shadow: 0 0 8px var(--phosphor-glow); }
+
+/* ------------------------------------------------------------------ */
+/* Career tab                                                          */
+/* ------------------------------------------------------------------ */
+
+.detail-pane { background: var(--phosphor-faint); padding: 14px 18px; }
+.small-pane { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.small-pane .btn { align-self: flex-start; }
+.detail-title { font-size: 26px; font-weight: 700; letter-spacing: 0.05em; }
+.small-title { font-size: 19px; }
+
+.career-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin: 4px 0 12px; }
+.career-level { display: flex; align-items: center; gap: 12px; min-width: 360px; font-weight: 700; }
+
+.quest { background: var(--phosphor-faint); padding: 10px 14px 12px; }
+.quest-title { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
+.quest-title.milestone { color: var(--warning); }
+.quest p { margin: 6px 0 8px; }
+
+.objectives, .quest-log { list-style: none; margin: 0 0 8px; padding: 0; }
+.objectives li, .quest-log li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.objectives .check, .quest-log .check { width: 14px; flex: none; }
+.objectives .obj-label, .quest-log .obj-label { flex: 1; }
+.objectives .obj-count { font-weight: 700; }
+.objectives li.done, .quest-log li.done { color: var(--phosphor-dim); }
+.objectives li.done .obj-label { text-decoration: line-through; }
+.quest-log { max-height: 210px; overflow-y: auto; }
+.quest-log li { background: rgba(var(--rgb), 0.05); padding: 3px 10px; margin-bottom: 2px; }
+.quest-log li.milestone .obj-label { font-weight: 700; }
+.quest-log li.milestone:not(.done) { color: var(--phosphor); }
+
+.recipe-list { max-height: 270px; overflow-y: auto; }
+.recipe-list li.ready span:first-child::after { content: ""; }
+.career-pick .list.selectable li { font-size: 19px; font-weight: 700; padding: 8px 14px; }
+.career-pick .detail-pane { min-height: 420px; display: flex; flex-direction: column; gap: 6px; }
+
+/* ------------------------------------------------------------------ */
+/* HUD: corner messages, progress, voice, bleedout, ID card            */
+/* ------------------------------------------------------------------ */
+
+/* With the terminal up, its own status line carries messages. */
+body.term-open .toasts { display: none; }
+
+/* Corner messages sit top left, plain glowing text, as Fallout 4's do. */
+.toasts { top: 4.5vh; left: 3.2vw; right: auto; width: 520px; gap: 4px; }
+.toast {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--phosphor);
+  text-shadow: 0 0 3px #000, 0 0 8px rgba(0, 0, 0, 0.9), 0 0 6px var(--phosphor-glow);
+  animation: hud-in 0.25s ease-out;
+}
+.toast.warning { color: var(--warning); }
+.toast.danger { color: #ff6a5a; }
+.toast.fade { transition: opacity 0.8s; }
+
+@keyframes hud-in {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Work bars: centred low, label above a segmented meter with bracket ends. */
+.progress-stack { bottom: 22%; width: 460px; }
+.progress { background: none; border: none; padding: 0; text-shadow: 0 0 3px #000, 0 0 6px var(--phosphor-glow); }
+.progress-label { font-size: 17px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.progress-track {
+  height: 14px;
+  border: 2px solid var(--phosphor);
+  border-top: none;
+  border-bottom: none;
+  padding: 2px 3px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.progress-fill {
+  background: repeating-linear-gradient(to right, var(--phosphor) 0 9px, transparent 9px 12px);
+  box-shadow: none;
+  filter: drop-shadow(0 0 4px var(--phosphor-glow));
+}
+
+/* Voice: bottom left, above where the game draws health. */
+.voicehud {
+  position: absolute;
+  left: 3.2vw;
+  bottom: 15vh;
+  z-index: 44;
+  pointer-events: none;
+  color: var(--phosphor);
+  text-shadow: 0 0 3px #000, 0 0 6px var(--phosphor-glow);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  animation: hud-in 0.2s ease-out;
+}
+.vh-row { display: flex; align-items: center; gap: 10px; }
+.vh-mic { width: 26px; height: 26px; fill: none; stroke: var(--phosphor); stroke-width: 1.8; opacity: 0.55; filter: drop-shadow(0 0 2px #000); }
+.voicehud.talking .vh-mic { opacity: 1; fill: rgba(var(--rgb), 0.35); filter: drop-shadow(0 0 6px var(--phosphor-glow)); animation: blink-soft 0.9s ease-in-out infinite; }
+.voicehud.nomic .vh-mic { stroke: var(--danger); }
+.vh-tier { font-size: 18px; min-width: 80px; }
+.vh-meter { display: inline-flex; gap: 3px; align-items: flex-end; height: 18px; }
+.vh-meter i { width: 7px; border: 1px solid var(--phosphor); background: rgba(0, 0, 0, 0.4); }
+.vh-meter i:nth-child(1) { height: 7px; }
+.vh-meter i:nth-child(2) { height: 12px; }
+.vh-meter i:nth-child(3) { height: 18px; }
+.vh-meter i.on { background: var(--phosphor); box-shadow: 0 0 6px var(--phosphor-glow); }
+.vh-key { font-size: 12px; border: 1px solid var(--phosphor); padding: 0 5px; line-height: 1.4; }
+.vh-talkers { list-style: none; margin: 6px 0 0 36px; padding: 0; font-size: 15px; font-weight: 500; }
+.vh-talkers li::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; background: var(--phosphor); vertical-align: middle; animation: blink-soft 0.8s ease-in-out infinite; }
+
+.bleedout { font-family: var(--font); text-shadow: 0 0 3px #000, 0 0 10px rgba(255, 60, 60, 0.6); }
+.bleedout-title { font-weight: 700; font-size: 24px; letter-spacing: 0.22em; }
+.bleedout-clock { font-size: 64px; font-weight: 700; letter-spacing: 0.04em; }
+.bleedout-bar { height: 14px; border: 2px solid #ff6b6b; border-top: none; border-bottom: none; padding: 2px 3px; width: 380px; background: rgba(0, 0, 0, 0.45); }
+.bleedout-fill { background: repeating-linear-gradient(to right, #ff6b6b 0 9px, transparent 9px 12px); }
+.bleedout-hint { font-size: 17px; font-weight: 500; }
+
+.idcard { border-radius: 0; border: none; border-left: 3px solid var(--phosphor); background: linear-gradient(100deg, rgba(3, 26, 11, 0.92), rgba(1, 12, 5, 0.86)); font-family: var(--font); }
+body.theme-amber .idcard { background: linear-gradient(100deg, rgba(27, 16, 3, 0.92), rgba(15, 9, 1, 0.86)); }
+.idcard header { font-weight: 700; letter-spacing: 0.18em; }
+.idcard dd { font-weight: 700; }
+
+.alert-banner { font-family: var(--font); font-weight: 700; font-size: 20px; letter-spacing: 0.16em; border: none; border-top: 2px solid var(--danger); border-bottom: 2px solid var(--danger); background: linear-gradient(to right, transparent, rgba(40, 0, 0, 0.85) 15%, rgba(40, 0, 0, 0.85) 85%, transparent); padding: 10px 60px; }
+
+/* ------------------------------------------------------------------ */
+/* Character screen (Vault-Tec registry, in the Pip-Boy's clothes)     */
+/* ------------------------------------------------------------------ */
+
+.charscreen { padding: 28px 6vw 18px; }
+.charscreen .terminal-head { padding-bottom: 8px; border-bottom: 2px solid var(--phosphor); }
+.charscreen .brand-mark { font-size: 24px; color: var(--phosphor); letter-spacing: 0.1em; }
+
+.cs-cards { gap: 16px; }
+.cs-card { border: none; background: var(--phosphor-faint); border-top: 3px solid var(--phosphor); padding: 14px 18px; }
+.cs-card.cs-empty { border: 2px dashed var(--phosphor-dim); background: transparent; font-family: var(--font); font-size: 20px; font-weight: 700; letter-spacing: 0.08em; }
+.cs-card.cs-empty:hover { background: var(--phosphor-faint); }
+.cs-card-name { font-size: 24px; letter-spacing: 0.04em; }
+.cs-card-meta { font-size: 14px; letter-spacing: 0.06em; }
+.cs-card-story { font-style: normal; font-size: 15px; }
+.cs-mini-special span { border: none; background: rgba(var(--rgb), 0.08); }
+.cs-tag { font-weight: 700; letter-spacing: 0.06em; padding: 0 6px; }
+
+.cs-option {
+  border: none;
+  background: var(--phosphor-faint);
+  border-left: 3px solid transparent;
+  padding: 10px 14px;
+  font-family: var(--font);
+  font-size: 17px;
+}
+.cs-option:hover, .cs-option:focus-visible { background: var(--phosphor-soft); border-left-color: var(--phosphor); }
+.cs-option .accent { font-size: 18px; letter-spacing: 0.04em; }
+.cs-option .muted { font-size: 14px; font-weight: 500; }
+.cs-choice.selected, .cs-option.selected { background: var(--phosphor); color: var(--ink); border-left-color: var(--phosphor); }
+.cs-choice.selected .muted, .cs-option.selected .muted, .cs-option.selected .accent { color: var(--ink); }
+
+.cs-special-row { grid-template-columns: 30px 160px 36px 1fr 34px 34px; }
+.cs-stat-letter { font-size: 24px; }
+.cs-stat-value { font-size: 22px; font-weight: 700; }
+.cs-pips { height: 16px; gap: 3px; }
+.cs-pips i { border: none; background: rgba(var(--rgb), 0.12); }
+.cs-pips i.on { background: var(--phosphor); }
+.cs-special-row.focus .cs-stat-label { text-decoration: none; color: var(--phosphor); font-weight: 700; }
+.cs-special-info { background: var(--phosphor-faint); border-left: none; padding: 14px 18px; }
+.cs-big { font-weight: 700; font-size: 30px; }
+.cs-nav { border-top: 2px solid var(--phosphor); padding-top: 12px; }
+.cs-error { border: none; border-left: 3px solid var(--danger); background: rgba(80, 0, 0, 0.35); font-weight: 700; }
+
+/* ------------------------------------------------------------------ */
+/* Login: a RobCo terminal, as every terminal in the Commonwealth is   */
+/* ------------------------------------------------------------------ */
+
+#cs-auth { align-items: flex-start; justify-content: flex-start; padding: 4vh 2vw; }
+.auth-box {
+  width: min(760px, 90vw);
+  border: none;
+  background: none;
+  padding: 0;
+  gap: 6px;
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+.robco-head { margin-bottom: 18px; line-height: 1.5; }
+.auth-box h2 { font-family: var(--mono); font-weight: 400; font-size: 22px; letter-spacing: 0.04em; }
+.auth-box h2::after { display: none; }
+.auth-box label { font-family: var(--mono); color: var(--phosphor); margin-top: 10px; }
+.auth-box label::before { content: "> "; }
+.auth-box input[type="text"], .auth-box input[type="password"] {
+  font-family: var(--mono);
+  font-size: 22px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--phosphor-dim);
+  padding: 4px 2px;
+  width: 360px;
+}
+.auth-box input.pin { width: 7.5em; letter-spacing: 0.7em; }
+.auth-box .btn { font-family: var(--mono); font-weight: 400; font-size: 20px; border: none; padding: 4px 10px; background: transparent; }
+.auth-box .btn::before { content: "["; }
+.auth-box .btn::after { content: "]"; }
+.auth-box .btn:hover, .auth-box .btn:focus-visible { background: var(--phosphor); color: var(--ink); }
+.auth-box input:focus { box-shadow: none; border-bottom-color: var(--phosphor); background: rgba(var(--rgb), 0.06); }
+#auth-intro, #auth-status { font-family: var(--mono); font-size: 17px; }
+.auth-fixed { font-family: var(--mono); font-size: 22px; }
+
+.terminal-foot .muted { color: var(--phosphor-dim); }
+#cs-foot { font-family: var(--mono); }
+
+/* ---- Career progression: points, game perk ranks, Master reward ---- */
+.list.two-col { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+.list.two-col li { display: flex; justify-content: space-between; gap: 8px; }
+.points-badge {
+  display: inline-block; margin-left: 8px; padding: 0 6px;
+  font-size: 0.78em; letter-spacing: 0.08em;
+  border: 1px solid var(--phosphor-dim); color: var(--phosphor-dim);
+}
+.points-badge.lit { background: var(--phosphor); color: #000; border-color: var(--phosphor); box-shadow: 0 0 8px var(--phosphor-glow); }
+.special-spend li { display: grid; grid-template-columns: 1fr auto 2.2em 1.9em; align-items: center; gap: 10px; }
+.special-spend .stat-value { text-align: right; font-weight: 700; }
+.btn.tiny { padding: 0 6px; min-width: 1.7em; line-height: 1.35; font-weight: 700; }
+.btn.tiny:disabled, #career-perkpoint:disabled { opacity: 0.3; cursor: default; }
+.master-text { margin: 4px 0 10px; padding: 6px 8px; border-left: 2px solid var(--phosphor-dim); color: var(--phosphor-dim); }
+.master-text.lit { color: var(--phosphor); border-left-color: var(--phosphor); background: var(--phosphor-faint); }
+#career-themed li.note, #career-choice-themed li.note { font-size: 0.86em; }
+.choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+.career-pick .detail-pane { display: flex; flex-direction: column; }
+.career-pick .detail-pane .row-buttons { margin-top: auto; padding-top: 10px; }
+.list.perk-ranks li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 8px; text-align: left; }
+.list.perk-ranks li.note { display: block; }
+.list.perk-ranks li.done { opacity: 1; }
+#career-main .col.progression { flex: 0 0 360px; }
+#career-main .columns { gap: 26px; }
+.list.two-col { grid-template-columns: 1fr; }
+.list.two-col li { font-size: 0.94em; }
+.career-pick .choice-grid > div:last-child { display: flex; flex-direction: column; }
+.list.two-col { grid-template-columns: 1fr; }
+.list.two-col li { font-size: 0.94em; }
+.career-pick .choice-grid > div:last-child { display: flex; flex-direction: column; }
+.career-pick .lock-box { margin-top: 22px; padding: 0 14px; }
+.career-pick .lock-box .btn { width: 100%; padding: 8px 0; font-size: 1.05em; letter-spacing: 0.08em; }
+.career-pick .lock-box .btn.warn { background: var(--phosphor); color: #000; }
+.career-pick .lock-box #career-lock-note { margin-top: 8px; }
+.career-pick .points-hint { margin-top: 18px; line-height: 1.45; }
